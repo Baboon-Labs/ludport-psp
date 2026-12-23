@@ -1,0 +1,19 @@
+# Dot Tag settings. Copy this file to ludport.cfg next to EBOOT.PBP and fill in host and key.
+# host: the game server's address (a name or an IP such as 192.168.1.20 for a server on your network)
+host=192.168.1.20
+# connection: plaintext (a new guest on every launch, port 8789) or secure (TLS 1.3, the player is saved, port 8790;
+# needs a build made with make SECURE=1 and a host name such as your-server.ludport.com, not an IP address)
+connection=plaintext
+# port: the plaintext TCP port (8789) or, for connection=secure, the TLS port (8790)
+port=8789
+# key: your game's public key (starts with pk_). Never put the secret key here.
+key=pk_replace_me
+# name: shown to other players. Leave empty to use the PSP's nickname.
+name=
+# room: a room code to play in. Leave empty to join any open room.
+room=
+# ca: only for your own test server with its own certificate authority: a PEM file next to EBOOT.PBP to trust instead
+# of the built-in roots (still checked strictly). Leave it out for Ludport's servers.
+# api: the Ludport API host for saved data (connection=secure only). Leave empty for api.ludport.com:443.
+# api_ca: only for your own test server: a PEM file with the API's certificate authority (or certificate); when
+# left empty the ca file above is used for the API too.

@@ -1,0 +1,7 @@
+# Ludport Codes settings. Copy this file to ludport.cfg next to EBOOT.PBP and fill in key.
+# key: your game's public key (starts with pk_). Never put the secret key here.
+key=pk_replace_me
+# api: the Ludport API host (host or host:port). Leave empty for api.ludport.com:443.
+# api_ca: only for your own test server: a PEM file next to EBOOT.PBP with the API's certificate authority (or
+# certificate); when left empty the ca file below is used. Both still check the certificate strictly.
+# ca: only for your own test server, the PEM file to trust instead of the built-in roots.

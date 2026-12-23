@@ -1,0 +1,158 @@
+# Ludport C client: the secure connection library (TLS 1.3 with Mbed TLS 4.1 and jitterentropy). See SECURE.md.
+#   sh third_party/fetch.sh                 once: fetches the two pinned libraries
+#   make -f Makefile.secure                 host build: build/libludport_secure.a and build/test_secure
+#   make -f Makefile.secure PSP=1           PSP build: build-psp/libludport_secure.a (needs the pspdev toolchain)
+#   make -f Makefile.secure PSP=1 install   copies it and its headers into $PSPDEV/psp
+# A game links -lludport_secure -lludport (secure first), and on a PSP also -lpsprtc -lpspwlan.
+MBEDTLS := third_party/mbedtls
+JENT := third_party/jitterentropy
+TFPSA := $(MBEDTLS)/tf-psa-crypto
+
+ifeq ($(PSP),1)
+PSPSDK := $(shell psp-config --pspsdk-path)
+PSP_PREFIX := $(shell psp-config --psp-prefix)
+CC := psp-gcc
+AR := psp-ar
+BUILD := build-psp
+# EMULATOR_TEST=1: a test-only library that also connects inside PPSSPP, whose clock is predictable (SECURE.md,
+# "Emulators"). For automated emulator tests only; never ship a game linked with it.
+ifeq ($(EMULATOR_TEST),1)
+BUILD := build-psp-emulator-test
+PLATFORM_EXTRA := -DLUDPORT_TEST_ONLY_INSECURE_EMULATOR
+endif
+PLATFORM_CFLAGS := -G0 -D_PSP_FW_VERSION=600 -I$(PSPSDK)/include $(PLATFORM_EXTRA)
+# jitterentropy's platform header for the PSP comes first (secure/psp/jitterentropy-base-user.h).
+JENT_PLATFORM := -Isecure/psp
+else
+CC ?= cc
+AR ?= ar
+BUILD := build
+PLATFORM_CFLAGS := -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE
+# macOS hides sysconf's CPU count and others when only _POSIX_C_SOURCE is set, and its linker has its own flag for
+# dropping unused sections.
+ifeq ($(shell uname -s),Darwin)
+PLATFORM_CFLAGS += -D_DARWIN_C_SOURCE
+LINK_GC := -Wl,-dead_strip
+else
+LINK_GC := -Wl,--gc-sections
+endif
+JENT_PLATFORM :=
+endif
+
+CONFIG := -Isecure -DMBEDTLS_CONFIG_FILE='"ludport_mbedtls_config.h"' -DTF_PSA_CRYPTO_CONFIG_FILE='"ludport_crypto_config.h"'
+INCLUDES := $(CONFIG) -I. -I$(MBEDTLS)/include -I$(TFPSA)/include -I$(TFPSA)/drivers/builtin/include \
+  -I$(MBEDTLS)/library -I$(TFPSA)/core -I$(TFPSA)/drivers/builtin/src -I$(TFPSA)/dispatch -I$(TFPSA)/extras \
+  -I$(TFPSA)/platform -I$(TFPSA)/utilities $(JENT_PLATFORM) -I$(JENT) -I$(JENT)/src
+# Sections let the game's link drop whatever it doesn't use.
+COMMON := -std=c99 -ffunction-sections -fdata-sections $(PLATFORM_CFLAGS) $(INCLUDES)
+# Mbed TLS is built for size on the PSP (the handshake cost is dominated by bignum code either way).
+ifeq ($(PSP),1)
+LIB_OPT ?= -Os
+else
+LIB_OPT ?= -O2
+endif
+CFLAGS_LIB := $(LIB_OPT) $(COMMON)
+CFLAGS_OURS := -O2 -Wall -Wextra -Werror $(COMMON)
+# jitterentropy must be built without optimisation, or the compiler removes the timing noise it measures.
+CFLAGS_JENT := -O0 $(COMMON)
+# Except its SHA-3: the conditioner and the hash loop only need the same code in the recorder and the library,
+# and unoptimised 64-bit Keccak on the PSP's 32-bit CPU made each sample cost about a millisecond.
+CFLAGS_JENT_SHA3 := -O2 $(COMMON)
+
+MBEDTLS_SRC := $(wildcard $(MBEDTLS)/library/*.c $(TFPSA)/core/*.c $(TFPSA)/drivers/builtin/src/*.c \
+  $(TFPSA)/extras/*.c $(TFPSA)/platform/*.c $(TFPSA)/utilities/*.c)
+# entropy.c is built through secure/ludport_entropy_gather.c (32-byte polls, see that file).
+MBEDTLS_SRC := $(filter-out $(TFPSA)/drivers/builtin/src/entropy.c,$(MBEDTLS_SRC))
+JENT_SRC := $(wildcard $(JENT)/src/*.c)
+OURS := ludport_secure.c ludport_entropy.c ludport_roots.c ludport_store.c ludport_data.c
+
+MBEDTLS_OBJ := $(patsubst third_party/%.c,$(BUILD)/third_party/%.o,$(MBEDTLS_SRC))
+JENT_OBJ := $(patsubst third_party/%.c,$(BUILD)/third_party/%.o,$(JENT_SRC))
+OURS_OBJ := $(patsubst %.c,$(BUILD)/secure-%.o,$(OURS))
+GATHER_OBJ := $(BUILD)/secure-entropy_gather.o
+BENCH := secure/bench.c secure/bench_certs.c
+BENCH_OBJ := $(patsubst secure/%.c,$(BUILD)/bench-%.o,$(BENCH))
+
+ifeq ($(PSP),1)
+all: $(BUILD)/libludport_secure.a $(BUILD)/entropy_record.o $(BENCH_OBJ)
+else
+all: $(BUILD)/libludport_secure.a $(BUILD)/test_secure $(BUILD)/test_data $(BUILD)/test_data_net $(BUILD)/test_world_join $(BUILD)/ludport_secure_demo $(BUILD)/entropy_samples
+endif
+
+# Self-test and benchmark (host tests and psp/securetest; not part of the library).
+$(BUILD)/bench-%.o: secure/%.c secure/bench.h ludport_secure.h secure/ludport_crypto_config.h | $(MBEDTLS)/.ludport-version
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS_OURS) -Isecure -c -o $@ $<
+
+# The raw-noise recorder includes jitterentropy's sources itself (-O0, never part of the library).
+$(BUILD)/entropy_record.o: secure/entropy_record.c secure/entropy_record.h | $(JENT)/.ludport-version
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS_JENT) -Isecure -c -o $@ $<
+
+$(MBEDTLS)/.ludport-version $(JENT)/.ludport-version:
+	@echo "Run sh third_party/fetch.sh first (fetches Mbed TLS and jitterentropy)." >&2; exit 1
+
+$(BUILD)/third_party/mbedtls/%.o: third_party/mbedtls/%.c secure/ludport_mbedtls_config.h secure/ludport_crypto_config.h | $(MBEDTLS)/.ludport-version
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_LIB) -c -o $@ $<
+
+$(BUILD)/third_party/jitterentropy/%.o: third_party/jitterentropy/%.c | $(JENT)/.ludport-version
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_JENT) -c -o $@ $<
+
+$(BUILD)/third_party/jitterentropy/src/jitterentropy-sha3.o: CFLAGS_JENT := $(CFLAGS_JENT_SHA3)
+
+$(BUILD)/secure-%.o: %.c ludport_secure.h ludport_store.h ludport_data.h ludport_json.h ludport_client.h ludport_transport.h ludport_entropy.h ludport_roots.h secure/ludport_mbedtls_config.h secure/ludport_crypto_config.h | $(MBEDTLS)/.ludport-version
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS_OURS) -c -o $@ $<
+
+$(GATHER_OBJ): secure/ludport_entropy_gather.c secure/ludport_mbedtls_config.h secure/ludport_crypto_config.h | $(MBEDTLS)/.ludport-version
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS_LIB) -I$(TFPSA)/drivers/builtin/src -c -o $@ $<
+
+$(BUILD)/libludport_secure.a: $(OURS_OBJ) $(GATHER_OBJ) $(MBEDTLS_OBJ) $(JENT_OBJ)
+	rm -f $@
+	$(AR) rcs $@ $^
+
+# Host programs: the plaintext library comes from the normal Makefile.
+$(BUILD)/libludport.a:
+	$(MAKE) -f Makefile $(BUILD)/libludport.a
+
+HOST_LINK := $(BUILD)/libludport_secure.a $(BUILD)/libludport.a $(LINK_GC) -lm
+
+$(BUILD)/test_secure: test_secure.c $(BENCH_OBJ) $(BUILD)/libludport_secure.a $(BUILD)/libludport.a
+	$(CC) $(CFLAGS_OURS) -Isecure -o $@ test_secure.c $(BENCH_OBJ) $(HOST_LINK)
+
+$(BUILD)/test_data: test_data.c $(BUILD)/libludport_secure.a $(BUILD)/libludport.a
+	$(CC) $(CFLAGS_OURS) -o $@ test_data.c $(HOST_LINK)
+
+# Scripted HTTPS scenarios and the live local-stack suite (driven by tests/native-devices/psp-data/run.ts).
+$(BUILD)/test_data_net: test_data_net.c $(BUILD)/libludport_secure.a $(BUILD)/libludport.a
+	$(CC) $(CFLAGS_OURS) -o $@ test_data_net.c $(HOST_LINK)
+
+$(BUILD)/test_world_join: test_world_join.c $(BUILD)/libludport_secure.a $(BUILD)/libludport.a
+	$(CC) $(CFLAGS_OURS) -o $@ test_world_join.c $(HOST_LINK)
+
+$(BUILD)/test_data_live: test_data_live.c $(BUILD)/libludport_secure.a $(BUILD)/libludport.a
+	$(CC) $(CFLAGS_OURS) -o $@ test_data_live.c $(HOST_LINK)
+
+$(BUILD)/ludport_secure_demo: secure_demo.c $(BUILD)/libludport_secure.a $(BUILD)/libludport.a
+	$(CC) $(CFLAGS_OURS) -o $@ secure_demo.c $(HOST_LINK)
+
+JENT_SHA3_OBJ := $(BUILD)/third_party/jitterentropy/src/jitterentropy-sha3.o
+$(BUILD)/entropy_samples: secure/entropy_samples.c $(BUILD)/entropy_record.o $(JENT_SHA3_OBJ)
+	$(CC) $(CFLAGS_OURS) -Isecure -o $@ secure/entropy_samples.c $(BUILD)/entropy_record.o $(JENT_SHA3_OBJ)
+
+test: all
+	./$(BUILD)/test_secure
+	./$(BUILD)/test_data
+
+install: $(BUILD)/libludport_secure.a
+	mkdir -p $(DESTDIR)$(PSP_PREFIX)/include $(DESTDIR)$(PSP_PREFIX)/lib
+	cp ludport_secure.h ludport_data.h ludport_store.h $(DESTDIR)$(PSP_PREFIX)/include/
+	cp $(BUILD)/libludport_secure.a $(DESTDIR)$(PSP_PREFIX)/lib/
+
+clean:
+	rm -rf build-psp build-psp-emulator-test build/third_party build/secure-* build/libludport_secure.a build/test_secure build/test_data build/test_data_net build/test_data_live build/test_world_join build/ludport_secure_demo build/entropy_samples build/entropy_record.o build/bench-*.o
+
+.PHONY: all test install clean
