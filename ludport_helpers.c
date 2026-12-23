@@ -31,6 +31,7 @@ static int session_send_event_bytes(void *user, const char *name, const void *by
     (void)user;
     return ludport_session_send_event_bytes(name, bytes, n);
 }
+static int session_send_map(void *user, const void *frame, size_t n) { (void)user; return ludport_session_send_map(frame, n); }
 static int session_ping(void *user, unsigned long number) { (void)user; return ludport_session_ping(number); }
 static void session_traffic(void *user, ludport_session_traffic *out) { (void)user; ludport_session_get_traffic(out); }
 static void session_stop(void *user) { (void)user; ludport_session_stop(); }
@@ -66,7 +67,8 @@ const ludport_net *ludport_net_session(void) {
                                     .state = session_state,
                                     .problem_code = session_problem_code,
                                     .problem = session_problem,
-                                    .fix = session_fix};
+                                    .fix = session_fix,
+                                    .send_map = session_send_map};
     return &net;
 }
 

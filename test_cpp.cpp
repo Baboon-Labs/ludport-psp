@@ -9,6 +9,7 @@
 #include "ludport_data.h"
 #include "ludport_helpers.h"
 #include "ludport_json.h"
+#include "ludport_map.h"
 #include "ludport_pack.h"
 #include "ludport_psp.h"
 #include "ludport_roots.h"
@@ -65,6 +66,10 @@ int main() {
     ludport_clock_init(&room_clock, ludport_net_session());
     ludport_clock_update(&room_clock, ludport_now());
     ok = ok && !ludport_clock_ready(&room_clock) && ludport_session_ping(1) == LUDPORT_SESSION_NOT_ONLINE;
+    static ludport_map map;
+    static ludport_map_area map_areas[1];
+    ludport_map_init(&map, ludport_net_session(), map_areas, 1);
+    ok = ok && ludport_map_get(&map, 0, 0, 0) == 0 && ludport_map_find(&map, 0, 0) == NULL;
     static ludport_ahead ahead;
     ludport_ahead_init(&ahead, &room_clock, 1, 0);
     ludport_ahead_add(&ahead, at, ludport_values_read(&v), ludport_now());

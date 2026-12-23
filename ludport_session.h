@@ -168,6 +168,8 @@ int ludport_session_send_event(const char *name, const ludport_values *data); /*
 int ludport_session_send_event_bytes(const char *name, const void *bytes, size_t n);
 /* An event to one player: a player id, or LUDPORT_TO_HOST (see ludport_send_to for who may). */
 int ludport_session_send_to(const char *to, const char *name, const ludport_values *data);
+/* For ludport_map.h: a message of the room's map. */
+int ludport_session_send_map(const void *frame, size_t n);
 /* Asks the server for the time. number: 1 or more, to recognize the answer. It reaches the callback as "pong", with in
  * m->data: n (your number), time (how long the room has been open, in ms; not there on an older server), sent and got
  * (when this device sent the question and got the answer, in ms on its own clock from 0 to 2^31, so a slow frame doesn't

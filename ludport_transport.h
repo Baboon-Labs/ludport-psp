@@ -75,6 +75,11 @@ int ludport_message_read(ludport_message *m, ludport_players *players, const uns
 #define LUDPORT_FRAME_SHARED 0x12
 #define LUDPORT_FRAME_EVENT 0x13
 #define LUDPORT_FRAME_TO 0x14
+/* The room's map (ludport_map.h): from the server, and to it. */
+#define LUDPORT_FRAME_AREA 0x08
+#define LUDPORT_FRAME_CHANGED 0x09
+#define LUDPORT_FRAME_WATCH 0x15
+#define LUDPORT_FRAME_CELLS 0x16
 /* Sends one of these. name: events only. to: LUDPORT_FRAME_TO only. value: what goes with it, already packed. */
 int ludport_send_packed(ludport_client *c, int kind, const char *to, const char *name, const unsigned char *value, size_t n);
 /* The most a frame of this kind adds around its value. */

@@ -35,7 +35,7 @@
 extern "C" {
 #endif
 
-#define LUDPORT_CLIENT_VERSION "0.12.0" /* this library's version (semver) */
+#define LUDPORT_CLIENT_VERSION "0.13.0" /* this library's version (semver) */
 #define LUDPORT_MAX_FRAME 2048 /* plaintext TCP limit announced by the server */
 #define LUDPORT_MAX_PLAYERS 128 /* highest player number; as many seats as a room can have */
 #define LUDPORT_PROTOCOL_VERSION 2

@@ -4,7 +4,7 @@
 # Then link your game with: LIBS = -lludport -lpspwlan   (nothing else for networking; see ludport_psp.h)
 TARGET_LIB = libludport.a
 OBJS = ludport_client.o ludport_json.o ludport_values.o ludport_session.o ludport_psp.o \
-  ludport_helpers.o ludport_sender.o ludport_pack.o ludport_smooth.o ludport_clock.o ludport_ahead.o ludport_room.o ludport_lobby.o ludport_turns.o ludport_nettest.o
+  ludport_helpers.o ludport_sender.o ludport_pack.o ludport_smooth.o ludport_clock.o ludport_ahead.o ludport_room.o ludport_lobby.o ludport_turns.o ludport_map.o ludport_nettest.o
 CFLAGS = -O2 -G0 -Wall -Wextra -Werror -std=c99
 PSPSDK = $(shell psp-config --pspsdk-path)
 PSP_PREFIX = $(shell psp-config --psp-prefix)
@@ -13,7 +13,7 @@ include $(PSPSDK)/lib/build.mak
 install: $(TARGET_LIB)
 	mkdir -p $(DESTDIR)$(PSP_PREFIX)/include $(DESTDIR)$(PSP_PREFIX)/lib
 	cp ludport_client.h ludport_json.h ludport_values.h ludport_session.h ludport_psp.h \
-	  ludport_helpers.h ludport_sender.h ludport_pack.h ludport_smooth.h ludport_clock.h ludport_ahead.h ludport_room.h ludport_lobby.h ludport_turns.h ludport_nettest.h $(DESTDIR)$(PSP_PREFIX)/include/
+	  ludport_helpers.h ludport_sender.h ludport_pack.h ludport_smooth.h ludport_clock.h ludport_ahead.h ludport_room.h ludport_lobby.h ludport_turns.h ludport_map.h ludport_nettest.h $(DESTDIR)$(PSP_PREFIX)/include/
 	cp $(TARGET_LIB) $(DESTDIR)$(PSP_PREFIX)/lib/
 
 .PHONY: install

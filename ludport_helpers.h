@@ -9,6 +9,7 @@
  *   ludport_room.h     who is in the room, and who leads it (lobby and turns need it)
  *   ludport_lobby.h    list, create, join by code, ready, start, back to the lobby
  *   ludport_turns.h    whose turn it is, with a timer
+ *   ludport_map.h      a big world players build, of which you have the part around you
  *   ludport_nettest.h  a bad network on purpose, and a meter; gone from release builds
  *
  * Every helper is a struct you own, usually static. None allocates memory, starts a thread, draws, or waits. They all
@@ -51,6 +52,7 @@ static inline int32_t ludport_ms_until(ludport_ms from, ludport_ms to) { return 
 
 /* Which server a helper needs. Ludport's own servers are updated before a library release that needs it.
  *   any server:  sender, pack, smooth, room, turns, nettest
+ *   map:         one that knows maps. On an older one, and when the game's `map` setting is off, map.on stays 0.
  *   lobby:       quick, and rooms kept apart by format version, need a server that knows formats: its welcome has
  *                "format". On an older one ludport_lobby_quick ends in the problem SERVER_TOO_OLD instead of mixing
  *                versions; joining by code works. ludport_lobby_create with open 1 needs one that knows open_new: an
@@ -92,6 +94,7 @@ typedef struct ludport_net {
     const char *(*problem_code)(void *user); /* "" when there is none; so are the next two */
     const char *(*problem)(void *user);
     const char *(*fix)(void *user);
+    int (*send_map)(void *user, const void *frame, size_t n); /* for ludport_map.h; NULL: no map */
 } ludport_net;
 
 /* Your own messages, for a game that uses helpers. */

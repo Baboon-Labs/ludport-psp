@@ -3,15 +3,15 @@
 #   Host:  cmake -B build-host && cmake --build build-host
 # Or from your own CMake project: add_subdirectory(ludport-psp) and target_link_libraries(your_game PRIVATE ludport).
 cmake_minimum_required(VERSION 3.13)
-project(ludport VERSION 0.12.0 LANGUAGES C)
+project(ludport VERSION 0.13.0 LANGUAGES C)
 if(NOT CMAKE_BUILD_TYPE AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
 add_library(ludport STATIC ludport_client.c ludport_json.c ludport_values.c ludport_session.c
-  ludport_helpers.c ludport_sender.c ludport_pack.c ludport_smooth.c ludport_clock.c ludport_ahead.c ludport_room.c ludport_lobby.c ludport_turns.c ludport_nettest.c)
+  ludport_helpers.c ludport_sender.c ludport_pack.c ludport_smooth.c ludport_clock.c ludport_ahead.c ludport_room.c ludport_lobby.c ludport_turns.c ludport_map.c ludport_nettest.c)
 set(LUDPORT_HEADERS ludport_client.h ludport_json.h ludport_values.h ludport_session.h
-  ludport_helpers.h ludport_sender.h ludport_pack.h ludport_smooth.h ludport_clock.h ludport_ahead.h ludport_room.h ludport_lobby.h ludport_turns.h ludport_nettest.h)
+  ludport_helpers.h ludport_sender.h ludport_pack.h ludport_smooth.h ludport_clock.h ludport_ahead.h ludport_room.h ludport_lobby.h ludport_turns.h ludport_map.h ludport_nettest.h)
 target_include_directories(ludport PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   $<INSTALL_INTERFACE:include>)

@@ -350,6 +350,10 @@ int ludport_message_read(ludport_message *m, ludport_players *players, const uns
         strcpy(m->type, "numbers");
         return p == end;
     }
+    if (m->form == LUDPORT_FRAME_AREA) { /* ludport_map.h reads it */
+        strcpy(m->type, "area");
+        return n >= 7;
+    }
     if (m->form == FRAME_WHOLE || m->form == FRAME_WELCOME) {
         m->data.p = p;
         m->data.end = end;
@@ -385,6 +389,10 @@ int ludport_message_read(ludport_message *m, ludport_players *players, const uns
     else if (is_known(players, *p)) id_text(m->from, players->ids[*p]);
     else return 0;
     p++;
+    if (m->form == LUDPORT_FRAME_CHANGED) {
+        strcpy(m->type, "cells");
+        return end - p >= 7 && (end - p - 4) % 3 == 0;
+    }
     if (m->form == FRAME_EVENT) {
         strcpy(m->type, "msg");
         p = read_name(p, end, m->name, sizeof(m->name));

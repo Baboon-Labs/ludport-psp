@@ -183,7 +183,8 @@ tests. Results go to the screen and to `results.txt`:
 ## Known limits
 
 - The limits are a browser player's: 30 messages and 16 KB per second, up to 60 messages and 32 KB for games with fast
-  updates. The library sends messages of up to 2 KB, as on plaintext, and receives up to 16 KB (a welcome up to 64 KB).
+  updates. The library sends messages of up to 2 KB, as on plaintext, and receives up to 16 KB (a welcome up to 64 KB;
+  what a room holds beyond that follows in messages of up to 16 KB).
 - Connecting blocks the game loop for the handshake (2.3 s for the first one on a real PSP, about 0.5 s resumed).
   Start-up blocks for the randomness self-test once per launch.
 - The roots are built in: ISRG X1 expires in 2035 and the others between 2036 and 2046. A root change needs a new

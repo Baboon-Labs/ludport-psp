@@ -124,7 +124,7 @@ typedef struct {
     unsigned tail; /* next to put; written by the writer */
 } ring;
 
-enum { ENTRY_WRAP = 0, ENTRY_MESSAGE, ENTRY_LOAN, ENTRY_ME, ENTRY_SHARED, ENTRY_EVENT, ENTRY_TO, ENTRY_PING, ENTRY_SHARED_NOW };
+enum { ENTRY_WRAP = 0, ENTRY_MESSAGE, ENTRY_LOAN, ENTRY_ME, ENTRY_SHARED, ENTRY_EVENT, ENTRY_TO, ENTRY_PING, ENTRY_SHARED_NOW, ENTRY_MAP };
 
 static unsigned entry_size(size_t type_len, size_t len) {
     return (unsigned)((sizeof(entry) + type_len + 1 + len + 7) & ~(size_t)7);
@@ -592,6 +592,9 @@ int ludport_session_send_event_bytes(const char *name, const void *bytes, size_t
     if (ludport_values_size(&v) == 0) return LUDPORT_SESSION_TOO_BIG;
     return queue(ENTRY_EVENT, LUDPORT_FRAME_EVENT, NULL, name, value + 1, ludport_values_size(&v) - 1); /* not the list */
 }
+int ludport_session_send_map(const void *frame, size_t n) {
+    return n > 0 ? queue(ENTRY_MAP, 0, NULL, NULL, frame, n) : LUDPORT_SESSION_BAD_OPTIONS;
+}
 int ludport_session_ping(unsigned long number) {
     unsigned n = (unsigned)number;
     if (number == 0 || number > 0x7fffffffUL) return LUDPORT_SESSION_BAD_OPTIONS;
@@ -764,6 +767,7 @@ static int send_entry(entry *e) {
     const char *type = entry_type(e);
     const unsigned char *value = e->len ? entry_data(e) : NULL;
     if (e->kind == ENTRY_PING) return send_ping(e);
+    if (e->kind == ENTRY_MAP) return ludport_send_frame(&s.client, value, e->len);
     if (e->kind == ENTRY_TO) return ludport_send_packed(&s.client, LUDPORT_FRAME_TO, type, type + strlen(type) + 1, value, e->len);
     return ludport_send_packed(&s.client,
                                e->kind == ENTRY_ME       ? LUDPORT_FRAME_ME
@@ -779,7 +783,7 @@ static void send_queued(void) {
     while (!me.broken && (e = ring_peek(&s.out, end)) != NULL) {
         /* Tags are 16 bits of the join number: "at least first_join" across the wrap. */
         if ((unsigned short)(e->tag - (unsigned)me.first_join) < 0x8000 &&
-            (e->kind != ENTRY_SHARED_NOW || e->tag == (unsigned short)me.joins)) {
+            ((e->kind != ENTRY_SHARED_NOW && e->kind != ENTRY_MAP) || e->tag == (unsigned short)me.joins)) {
             if (send_entry(e) != 0) {
                 me.broken = 1; /* kept in the queue: whether it still counts depends on the next join */
                 return;

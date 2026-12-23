@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+New, and nothing changes for a game that doesn't use it:
+
+- `ludport_map.h`: a big world that players build together, blocks, tiles or terrain, up to 4 MB, with players on every other
+  platform. A PSP has only the areas around the player, 16 KB of memory each. For games with the setting `map`, on plaintext and
+  secure connections.
+- Tested on a computer and in the PPSSPP emulator, with browser and Godot players in one room. Not on a real PSP yet.
+
 ## 0.12.0
 
 A new [license](README.md#license). The code is the same as in 0.11.0.

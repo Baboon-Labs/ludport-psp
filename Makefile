@@ -7,9 +7,9 @@ AR ?= ar
 CXX ?= c++
 BUILD := build
 SRC := ludport_client.c ludport_json.c ludport_values.c ludport_session.c \
-  ludport_helpers.c ludport_sender.c ludport_pack.c ludport_smooth.c ludport_clock.c ludport_ahead.c ludport_room.c ludport_lobby.c ludport_turns.c ludport_nettest.c
+  ludport_helpers.c ludport_sender.c ludport_pack.c ludport_smooth.c ludport_clock.c ludport_ahead.c ludport_room.c ludport_lobby.c ludport_turns.c ludport_map.c ludport_nettest.c
 HEADERS := ludport_client.h ludport_json.h ludport_transport.h ludport_values.h ludport_session.h ludport_secure.h ludport_psp.h \
-  ludport_helpers.h ludport_sender.h ludport_pack.h ludport_smooth.h ludport_clock.h ludport_ahead.h ludport_room.h ludport_lobby.h ludport_turns.h ludport_nettest.h
+  ludport_helpers.h ludport_sender.h ludport_pack.h ludport_smooth.h ludport_clock.h ludport_ahead.h ludport_room.h ludport_lobby.h ludport_turns.h ludport_map.h ludport_nettest.h
 
 all: $(BUILD)/libludport.a $(BUILD)/ludport_demo
 
@@ -82,6 +82,10 @@ $(BUILD)/test_turns: test_turns.c test_net.h $(SRC) $(HEADERS)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(HELPER_TEST_EXTRA) -o $@ test_turns.c $(SRC) -lm -lpthread
 
+$(BUILD)/test_map: test_map.c $(SRC) $(HEADERS)
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(HELPER_TEST_EXTRA) -o $@ test_map.c $(SRC) -lm -lpthread
+
 $(BUILD)/test_nettest: test_nettest.c test_net.h $(SRC) $(HEADERS)
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(HELPER_TEST_EXTRA) -DLUDPORT_NETTEST_SESSION_UPDATE=test_update -DLUDPORT_NETTEST_SESSION_RUN=test_run \
@@ -101,7 +105,7 @@ $(BUILD)/test_cpp: test_cpp.cpp $(BUILD)/libludport.a $(wildcard *.h)
 $(BUILD)/test_line: test_line.c test_text.h $(BUILD)/libludport.a
 	$(CC) $(CFLAGS) -o $@ test_line.c $(BUILD)/libludport.a
 
-test: $(BUILD)/test_release.o $(BUILD)/test_nettest $(BUILD)/test_pack $(BUILD)/test_sender $(BUILD)/test_smooth $(BUILD)/test_clock $(BUILD)/test_ahead $(BUILD)/test_lobby $(BUILD)/test_turns $(BUILD)/test_cpp $(BUILD)/test_json $(BUILD)/test_values $(BUILD)/test_guest $(BUILD)/test_keepalive $(BUILD)/test_hold $(BUILD)/test_line $(BUILD)/test_session
+test: $(BUILD)/test_release.o $(BUILD)/test_nettest $(BUILD)/test_pack $(BUILD)/test_sender $(BUILD)/test_smooth $(BUILD)/test_clock $(BUILD)/test_ahead $(BUILD)/test_lobby $(BUILD)/test_turns $(BUILD)/test_map $(BUILD)/test_cpp $(BUILD)/test_json $(BUILD)/test_values $(BUILD)/test_guest $(BUILD)/test_keepalive $(BUILD)/test_hold $(BUILD)/test_line $(BUILD)/test_session
 	./$(BUILD)/test_json
 	./$(BUILD)/test_pack
 	./$(BUILD)/test_sender
@@ -110,6 +114,7 @@ test: $(BUILD)/test_release.o $(BUILD)/test_nettest $(BUILD)/test_pack $(BUILD)/
 	./$(BUILD)/test_ahead
 	./$(BUILD)/test_lobby
 	./$(BUILD)/test_turns
+	./$(BUILD)/test_map
 	./$(BUILD)/test_nettest
 	./$(BUILD)/test_cpp
 	./$(BUILD)/test_values

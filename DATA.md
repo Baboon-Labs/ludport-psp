@@ -328,7 +328,8 @@ room's shared state, exactly as before.
   (the room's current state): read it from `m->shared` with `ludport_get`; later changes arrive in `state`
   messages the same way. `ludport_session_set_shared(&v)` merges values into the shared state (like
   `ludport_session_set_me` for the room; `null` deletes a key). Writes follow the game's `sharedWrite` setting
-  (`SHARED_WRITE_DENIED` when host-only and you are not the host; a plaintext guest is never host).
+  (`SHARED_WRITE_DENIED` when host-only and you are not the host; a plaintext guest is host only in games with
+  the setting `plaintextFullPlayers`).
 - **WORLD_UNAVAILABLE at join:** the world exists but can't be opened this moment (no compatible server online,
   the database is busy, or the room is moving). Nothing was opened and the stored world is unchanged. The secure
   join (`ludport_secure_connect`) retries the whole join three more times after 1, 2 and 3 seconds by itself; the
@@ -343,5 +344,6 @@ room's shared state, exactly as before.
   retry is made; show the server's `message` and `fix`.
 - **Player saves stay separate:** keep progress in `ludport_data` (above), never in the world. Deleting or
   resetting a world never touches player data.
-- Plaintext guests can join a kept world while its welcome fits their 2,048-byte frame (the existing shared-state
-  rule); `ludport_set_shared` works the same way on plaintext and TLS connections.
+- Plaintext guests get a kept world of any size, up to 128 KB: what doesn't fit in the 2,048-byte welcome follows straight after it
+  in `state` messages. Only a single value over 2,048 bytes can't reach them, so store a world as one value for each small area.
+  `ludport_set_shared` works the same way on plaintext and TLS connections.

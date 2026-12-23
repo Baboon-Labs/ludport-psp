@@ -5,7 +5,7 @@ room with players in a browser game built on the [Ludport JavaScript SDK](https:
 Plain C99 with no allocation; the same code also builds on Linux and macOS for testing. Documentation:
 [docs.ludport.com](https://docs.ludport.com/sdk/devices/).
 
-**Status: works today, 0.12.0.** Version 0.3.0 was tested on a real PSP, and an earlier build of the session (0.7.0) too.
+**Status: works today, 0.13.0.** Version 0.3.0 was tested on a real PSP, and an earlier build of the session (0.7.0) too.
 The messages in bytes and the [helpers](#helpers) for movement, sending and time ran on a real PSP over Wi-Fi as well. The
 waiting line, the lobby, the turns and `ludport_ahead.h` have only been played on a computer or in the PPSSPP emulator. The sample
 game runs in PPSSPP (1.20.4) next to a browser player, through a local Ludport server. One real PSP has joined a live
@@ -14,7 +14,7 @@ game Dot Tag kept a player's progress between launches. The code screens ran on 
 tested in the emulator only (see [DATA.md](DATA.md) and [Testing](#testing)).
 
 **Coming from 0.8.0 or older?** Room messages are no longer JSON text, so the callback and the sending calls have changed,
-and Ludport is about to stop accepting the old ones. [What to change](CHANGELOG.md#090) is a short list.
+and Ludport no longer accepts the old ones. [What to change](CHANGELOG.md#090) is a short list.
 
 | | |
 | --- | --- |
@@ -39,10 +39,10 @@ Every plaintext connection joins as an **ephemeral guest**: a new player each ti
 identity or reusable ticket. It can change its own state, send events to the whole room and write shared state in
 rooms open to everyone. It is never the room host, can't send or receive messages to one player and can't write
 host-only shared state, unless your game gives these players [the full
-game](#the-full-game-on-a-plaintext-connection-new-in-060). Limits: 2 KB per message, 30 messages and 16 KB per second
-(60 messages and 32 KB for games with fast updates on Basic and Pro). The secure connection below has the same limits
-for what you send, and receives up to 16 KB per message. These are ceilings, not targets: most games are fine with 10
-small updates a second.
+game](#the-full-game-on-a-plaintext-connection-new-in-060). Limits: 2 KB for one message (a bigger world arrives in many of them, up to
+128 KB), 30 messages and 16 KB per second (60 messages and 32 KB for games with fast updates on Basic and Pro). The secure
+connection below has the same limits for what you send, and receives up to 16 KB per message. These are ceilings, not
+targets: most games are fine with 10 small updates a second.
 
 The rates are token buckets, so a player who was quiet can send 4 seconds of messages and data at once.
 After a longer Wi-Fi hang the server merges the state changes that arrive in one go, so everyone still ends with the
@@ -61,13 +61,13 @@ PSP, once per launch, and does not run in stock PPSSPP. See [SECURE.md](SECURE.m
 `ludport_data.h` adds Ludport's saved game data and player codes on top of the secure connection: private player
 progress (get, update, set, undo, delete, delete all), the creator's public game configuration, and moving a player
 between devices with move codes, recovery codes and a device list. All of it is HTTPS only (TLS 1.3): plaintext TCP
-guests keep working exactly as before and never carry credentials, codes or saves. The player lives in the same file
+guests never carry credentials, codes or saves of their own. The player lives in the same file
 the secure connection uses: `ludport_store_player_for_game("ms0:/PSP/GAME/ludport", public_key, "ludport_player.txt",
 path, size)` gives one shared file per game, `ms0:/PSP/GAME/ludport/player-<hash>.txt`, so Dot Tag and Ludport Codes
 share one player for the same game and unrelated games never mix; an older `ludport_player.txt` next to `EBOOT.PBP`
 is moved there on first launch. The file is written safely and verified. The Memory Stick is plain storage: the file
 is not encrypted and anyone who copies the card can act as the player until the device is removed from another
-device. Kept worlds (rooms that keep their shared state between sessions, ADR 0044) need no new API: the world comes
+device. Kept worlds (rooms that keep their shared state between sessions, ADR 0044) work on both kinds of connection and need no new API: the world comes
 in the `welcome` message's `shared` field, `ludport_set_shared` writes it, and the library retries
 `WORLD_UNAVAILABLE` joins. The full API, threading pattern, storage rules, limits and threat notes are in
 [DATA.md](DATA.md).
@@ -91,13 +91,14 @@ memory beyond the struct you give them, never wait, and a game only gets what it
 | Other players that move smoothly | `ludport_smooth.h` | 328 bytes per player |
 | The same time on every device, and a common start | `ludport_clock.h` | 144 bytes |
 | Fast cars drawn where they are now | `ludport_ahead.h` | 68 bytes per player |
+| A big world that players build: blocks, tiles, terrain | `ludport_map.h` | 19 KB, and 16 KB for each area you see (25 or 49 of them) |
 | Who is in the room, in which place, and who leads | `ludport_room.h` | 1,168 bytes |
 | Rooms to list, create and join, ready, countdown, rounds | `ludport_lobby.h` | 1,156 bytes |
 | Turns with a timer | `ludport_turns.h` | 1,012 bytes |
 | To test with a bad network, and to see what you send | `ludport_nettest.h` | nothing in a release build |
 
 An action game usually takes the sender, smoothing and the clock; a racing game `ludport_ahead.h` instead of smoothing; a
-board or card game the lobby and turns. [Racing games and shooters](https://docs.ludport.com/sdk/racing-and-shooting/) has a
+board or card game the lobby and turns; a building game `ludport_map.h`, for worlds of up to 4 MB. [Racing games and shooters](https://docs.ludport.com/sdk/racing-and-shooting/) has a
 whole race and a whole shooter in C. On a real PSP at 222 MHz with 8 players all helpers of 0.10.0 together took 0.09 ms in an average frame and 0.47 ms in the worst one.
 Two devices agree on the time within about 10 ms on a normal connection and were at most 58 ms apart on a bad one.
 
@@ -106,7 +107,7 @@ Two devices agree on the time within about 10 ms on a normal connection and were
 Get the source of a release:
 
 ```sh
-git clone --branch 0.12.0 https://github.com/Baboon-Labs/ludport-psp.git
+git clone --branch 0.13.0 https://github.com/Baboon-Labs/ludport-psp.git
 ```
 
 Then pick one of these:
